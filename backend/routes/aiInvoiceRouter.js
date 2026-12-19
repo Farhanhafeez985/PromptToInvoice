@@ -2,6 +2,7 @@ import express from "express";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
 import { requireAuth } from "../middleware/requireAuth.js";
+import User from "../models/userModel.js";
 
 dotenv.config();
 
@@ -9,13 +10,9 @@ const aiInvoiceRouter = express.Router();
 
 aiInvoiceRouter.use(requireAuth);
 
-const API_KEY = process.env.GEMINI_API_KEY;
-
-if (!API_KEY) {
+if (!process.env.GEMINI_API_KEY) {
   console.warn("No Gemini API key found in .env");
 }
-
-const ai = new GoogleGenAI({ apiKey: API_KEY });
 
 // Use only valid/current model names you want to try
 const MODEL_CANDIDATES = [
@@ -119,7 +116,7 @@ function classifyGeminiError(err) {
     return {
       type: "LEAKED_KEY",
       message:
-        "Your Gemini API key was reported as leaked or is blocked. Create a new API key and replace the old one in .env.",
+        "Your Gemini API key was reported as leaked or is blocked. Create a new API key and update it in Profile settings.",
     };
   }
 
@@ -159,8 +156,8 @@ function classifyGeminiError(err) {
   };
 }
 
-async function tryGenerateWithModel(modelName, prompt) {
-  const response = await ai.models.generateContent({
+async function tryGenerateWithModel(aiClient, modelName, prompt) {
+  const response = await aiClient.models.generateContent({
     model: modelName,
     contents: prompt,
   });
@@ -187,13 +184,6 @@ function extractJsonObject(text) {
 
 aiInvoiceRouter.post("/generate", async (req, res) => {
   try {
-    if (!API_KEY) {
-      return res.status(500).json({
-        success: false,
-        message: "Server configuration failed: no Gemini API key found.",
-      });
-    }
-
     const { prompt } = req.body || {};
 
     if (!prompt || !String(prompt).trim()) {
@@ -202,6 +192,28 @@ aiInvoiceRouter.post("/generate", async (req, res) => {
         message: "Prompt text is required.",
       });
     }
+
+    let user = null;
+    try {
+      user = await User.findById(req.userId).select("+geminiApiKey");
+    } catch (err) {
+      console.warn("Could not load user Gemini key:", err?.message || err);
+    }
+
+    const userApiKey = user?.geminiApiKey ? String(user.geminiApiKey).trim() : "";
+    const envApiKey = String(process.env.GEMINI_API_KEY || "").trim();
+    const apiKey = userApiKey || envApiKey;
+
+    if (!apiKey) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "No Gemini API key configured. Add your own Gemini API key in Profile settings.",
+        errorType: "NO_API_KEY",
+      });
+    }
+
+    const ai = new GoogleGenAI({ apiKey });
 
     const fullPrompt = buildInvoicePrompt(String(prompt).trim());
 
@@ -212,7 +224,7 @@ aiInvoiceRouter.post("/generate", async (req, res) => {
 
     for (const modelName of MODEL_CANDIDATES) {
       try {
-        const result = await tryGenerateWithModel(modelName, fullPrompt);
+        const result = await tryGenerateWithModel(ai, modelName, fullPrompt);
         lastText = result.text;
         usedModel = result.modelName;
         break;

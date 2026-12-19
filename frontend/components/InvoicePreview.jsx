@@ -306,8 +306,7 @@ export default function InvoicePreview() {
       }
     }
 
-    const stored = readJSON("business_profile", null);
-    if (!stored) fetchProfile();
+    fetchProfile();
     return () => {
       mounted = false;
     };
@@ -407,17 +406,19 @@ export default function InvoicePreview() {
   const total = subtotal + tax;
 
   const logo = resolveImageUrl(
-    invoice.logoDataUrl ?? profile.logoDataUrl ?? null
+    invoice.logoDataUrl || profile.logoDataUrl || null
   );
   const stamp = resolveImageUrl(
-    invoice.stampDataUrl ?? profile.stampDataUrl ?? null
+    invoice.stampDataUrl || profile.stampDataUrl || null
   );
   const signature = resolveImageUrl(
-    invoice.signatureDataUrl ?? profile.signatureDataUrl ?? null
+    invoice.signatureDataUrl || profile.signatureDataUrl || null
   );
 
-  const signatureName = invoice.signatureName ?? profile.signatureName ?? "";
-  const signatureTitle = invoice.signatureTitle ?? profile.signatureTitle ?? "";
+  const signatureName =
+    invoice.signatureName || profile.signatureName || "";
+  const signatureTitle =
+    invoice.signatureTitle || profile.signatureTitle || "";
 
   const client = normalizeClient(invoice.client);
   const invoiceCurrency = invoice.currency || "USD";

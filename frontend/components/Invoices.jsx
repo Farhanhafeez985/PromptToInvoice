@@ -477,10 +477,38 @@ export default function InvoicesPage() {
 
                 // if server returned an error status: surface clear message (esp. 429/quota)
                 if (!aiRes.ok) {
+                    const errorType = bodyJson?.errorType;
                     const serverMessage =
                         (bodyJson && (bodyJson.message || bodyJson.detail)) ||
                         bodyText ||
                         `AI generate failed (${aiRes.status})`;
+
+                    // API key problems: show a friendly toast and keep the modal open
+                    // instead of throwing a console error.
+                    const keyMessages = {
+                        NO_API_KEY:
+                            "No Gemini API key configured. Add your key in Profile Settings (top-right profile menu).",
+                        INVALID_KEY:
+                            "Gemini API key is invalid. Update it in Profile Settings (top-right profile menu).",
+                        LEAKED_KEY:
+                            "Gemini API key is blocked or leaked. Replace it in Profile Settings (top-right profile menu).",
+                    };
+                    if (keyMessages[errorType]) {
+                        toast(keyMessages[errorType], "error", 6000);
+                        return;
+                    }
+                    if (aiRes.status === 401) {
+                        toast("Please sign in again to generate invoices with AI.", "error", 5000);
+                        return;
+                    }
+                    if (aiRes.status === 403) {
+                        toast(
+                            "Gemini API key is invalid or not permitted. Update it in Profile Settings (top-right profile menu).",
+                            "error",
+                            6000
+                        );
+                        return;
+                    }
 
                     if (
                         aiRes.status === 429 ||

@@ -141,6 +141,58 @@ export function AuthProvider({ children }) {
   // Clerk-compatible: accepts (and ignores) an options arg, returns a promise.
   const getToken = useCallback(async () => readStoredToken(), []);
 
+  const authedRequest = useCallback(async (path, { method = "GET", body } = {}) => {
+    try {
+      const currentToken = readStoredToken() || token;
+      const headers = { Accept: "application/json" };
+      if (body !== undefined) headers["Content-Type"] = "application/json";
+      if (currentToken) headers.Authorization = `Bearer ${currentToken}`;
+      const res = await fetch(`${API_BASE}${path}`, {
+        method,
+        headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        return { ok: false, error: data.message || `Request failed (${res.status})` };
+      }
+      if (data.user) setUser(data.user);
+      return { ok: true, data };
+    } catch {
+      return { ok: false, error: "Network error" };
+    }
+  }, [token]);
+
+  const updateName = useCallback(
+    (name) => authedRequest("/api/auth/profile", { method: "PUT", body: { name } }),
+    [authedRequest]
+  );
+
+  const changePassword = useCallback(
+    ({ currentPassword, newPassword }) =>
+      authedRequest("/api/auth/password", {
+        method: "PUT",
+        body: { currentPassword, newPassword },
+      }),
+    [authedRequest]
+  );
+
+  const getGeminiKey = useCallback(
+    () => authedRequest("/api/auth/gemini-key", { method: "GET" }),
+    [authedRequest]
+  );
+
+  const setGeminiKey = useCallback(
+    (apiKey) =>
+      authedRequest("/api/auth/gemini-key", { method: "PUT", body: { apiKey } }),
+    [authedRequest]
+  );
+
+  const deleteGeminiKey = useCallback(
+    () => authedRequest("/api/auth/gemini-key", { method: "DELETE" }),
+    [authedRequest]
+  );
+
   const value = useMemo(
     () => ({
       user,
@@ -152,8 +204,13 @@ export function AuthProvider({ children }) {
       register,
       logout,
       signOut: logout,
+      updateName,
+      changePassword,
+      getGeminiKey,
+      setGeminiKey,
+      deleteGeminiKey,
     }),
-    [user, token, isLoaded, getToken, login, register, logout]
+    [user, token, isLoaded, getToken, login, register, logout, updateName, changePassword, getGeminiKey, setGeminiKey, deleteGeminiKey]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

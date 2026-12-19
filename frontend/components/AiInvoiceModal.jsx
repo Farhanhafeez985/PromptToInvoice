@@ -4,8 +4,10 @@ import React, { useEffect, useState } from 'react'
 import { aiInvoiceModalStyles } from '@/assets/dummyStyles';
 import GeminiIcon from './GeminiIcon';
 import AnimatedButton from '@/assets/GenerateBtn/Gbtn';
+import { useToast } from '@/context/ToastContext';
 
 const AiInvoiceModal = ({ open, onClose, onGenerate, initialText = "" }) => {
+  const { toast } = useToast();
   const [text, setText] = useState(initialText || "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -36,13 +38,14 @@ const AiInvoiceModal = ({ open, onClose, onGenerate, initialText = "" }) => {
         await maybePromise;
       }
     } catch (err) {
-      console.error("onGenerate handler failed:", err);
       const msg =
         err &&
         (err.message ||
           (typeof err === "string" ? err : JSON.stringify(err)));
 
-      setError(msg || "Failed to generate. Try again");
+      const friendlyMessage = msg || "Failed to generate. Try again";
+      setError(friendlyMessage);
+      toast(friendlyMessage, "error", 5000);
     } finally {
       setLoading(false);
     }

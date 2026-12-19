@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
@@ -239,6 +239,38 @@ export default function CreateInvoice() {
   const [loading, setLoading] = useState(false);
 
   // profile fetched from server
+  const profileRef = useRef(null);
+
+  // Fill any invoice fields left empty by the server/AI with business profile defaults.
+  function applyProfileDefaults(prev, profile = profileRef.current) {
+    if (!prev || !profile) return prev;
+
+    const isEmpty = (value) =>
+      value === undefined || value === null || String(value).trim() === "";
+
+    return {
+      ...prev,
+      fromBusinessName: isEmpty(prev.fromBusinessName)
+        ? profile.businessName
+        : prev.fromBusinessName,
+      fromEmail: isEmpty(prev.fromEmail) ? profile.email : prev.fromEmail,
+      fromAddress: isEmpty(prev.fromAddress) ? profile.address : prev.fromAddress,
+      fromPhone: isEmpty(prev.fromPhone) ? profile.phone : prev.fromPhone,
+      fromTaxId: isEmpty(prev.fromTaxId) ? profile.taxId : prev.fromTaxId,
+      logoDataUrl:
+        prev.logoDataUrl || resolveImageUrl(profile.logoUrl) || null,
+      stampDataUrl:
+        prev.stampDataUrl || resolveImageUrl(profile.stampUrl) || null,
+      signatureDataUrl:
+        prev.signatureDataUrl || resolveImageUrl(profile.signatureUrl) || null,
+      signatureName: prev.signatureName || profile.signatureOwnerName || "",
+      signatureTitle: prev.signatureTitle || profile.signatureOwnerTitle || "",
+      taxPercent:
+        prev.taxPercent !== undefined && prev.taxPercent !== null
+          ? prev.taxPercent
+          : profile.defaultTaxPercent,
+    };
+  }
 
   /* ---------- helpers for invoice editing ---------- */
   function updateInvoiceField(field, value) {
@@ -416,58 +448,8 @@ export default function CreateInvoice() {
 
 
         // Merge into invoice only if those invoice fields are empty/unset
-        setInvoice((prev) => {
-          if (!prev) return prev;
-          const shouldOverwriteBusinessName =
-            !prev.fromBusinessName || prev.fromBusinessName.trim() === "";
-          const shouldOverwriteEmail =
-            !prev.fromEmail || prev.fromEmail.trim() === "";
-          const shouldOverwriteAddress =
-            !prev.fromAddress || prev.fromAddress.trim() === "";
-          const shouldOverwritePhone =
-            !prev.fromPhone || prev.fromPhone.trim() === "";
-          const shouldOverwriteTaxId =
-            !prev.fromTaxId || prev.fromTaxId.trim() === "";
-
-          const merged = {
-            ...prev,
-            fromBusinessName: shouldOverwriteBusinessName
-              ? serverProfile.businessName
-              : prev.fromBusinessName,
-            fromEmail: shouldOverwriteEmail
-              ? serverProfile.email
-              : prev.fromEmail,
-            fromAddress: shouldOverwriteAddress
-              ? serverProfile.address
-              : prev.fromAddress,
-            fromPhone: shouldOverwritePhone
-              ? serverProfile.phone
-              : prev.fromPhone,
-            fromTaxId: shouldOverwriteTaxId ? serverProfile.taxId : prev.fromTaxId,
-            logoDataUrl:
-              prev.logoDataUrl ||
-              resolveImageUrl(serverProfile.logoUrl) ||
-              null,
-            stampDataUrl:
-              prev.stampDataUrl ||
-              resolveImageUrl(serverProfile.stampUrl) ||
-              null,
-            signatureDataUrl:
-              prev.signatureDataUrl ||
-              resolveImageUrl(serverProfile.signatureUrl) ||
-              null,
-            signatureName:
-              prev.signatureName || serverProfile.signatureOwnerName || "",
-            signatureTitle:
-              prev.signatureTitle || serverProfile.signatureOwnerTitle || "",
-            taxPercent:
-              prev && prev.taxPercent !== undefined && prev.taxPercent !== null
-                ? prev.taxPercent
-                : serverProfile.defaultTaxPercent,
-          };
-
-          return merged;
-        });
+        profileRef.current = serverProfile;
+        setInvoice((prev) => applyProfileDefaults(prev, serverProfile));
       } catch (err) {
         console.warn("Failed to fetch business profile:", err);
       }
@@ -501,7 +483,7 @@ export default function CreateInvoice() {
             base.signatureDataUrl ?? base.signatureUrl ?? base.signature
           ) || null;
 
-        setInvoice(base);
+        setInvoice(applyProfileDefaults(base));
 
         setItems(
           Array.isArray(invoiceFromState.items)
@@ -554,7 +536,7 @@ export default function CreateInvoice() {
                 merged.signatureDataUrl ||
                 null;
 
-              setInvoice(merged);
+              setInvoice(applyProfileDefaults(merged));
               setItems(
                 Array.isArray(data.items) ? data.items.slice() : merged.items
               );
@@ -597,7 +579,7 @@ export default function CreateInvoice() {
             fixed.signatureDataUrl ||
             null;
 
-          setInvoice(fixed);
+          setInvoice(applyProfileDefaults(fixed));
           setItems(
             Array.isArray(found.items)
               ? found.items.slice()

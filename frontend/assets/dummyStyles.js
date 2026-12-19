@@ -1104,21 +1104,21 @@ export const loginStyles = {
   container: "flex items-center justify-center py-24 px-6",
   
   // Form Container
-  formContainer: "w-full max-w-md bg-white rounded-2xl shadow-lg border border-gray-100 p-8",
-  title: "text-2xl font-semibold mb-1",
+  formContainer: "w-full max-w-md mx-auto rounded-3xl border border-gray-200/70 bg-white/90 p-6 sm:p-8 shadow-xl shadow-blue-900/5 backdrop-blur-sm",
+  title: "text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 mb-1",
   subtitle: "text-sm text-gray-500 mb-6",
   
   // Error Message
-  error: "mb-4 text-sm text-red-700 bg-red-50 border border-red-100 p-3 rounded",
+  error: "mb-4 text-sm text-red-700 bg-red-50 border border-red-100 p-3 rounded-xl",
   
   // Form
   form: "space-y-4",
   formGroup: "",
   label: "block text-sm font-medium text-gray-700 mb-2",
-  input: "w-full rounded-md border border-gray-200 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-200",
+  input: "w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 outline-none transition-all duration-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200",
   passwordContainer: "relative",
-  passwordInput: "w-full rounded-md border border-gray-200 px-3 py-2 pr-10 outline-none focus:ring-2 focus:ring-indigo-200",
-  passwordToggle: "absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-gray-500 hover:text-gray-700 focus:outline-none",
+  passwordInput: "w-full rounded-xl border border-gray-300 bg-white px-4 py-3 pr-16 text-sm text-gray-900 placeholder:text-gray-400 outline-none transition-all duration-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200",
+  passwordToggle: "absolute right-2 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 text-xs font-semibold text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-200",
   passwordIcon: "w-5 h-5",
   
   // Remember Me & Forgot Password
@@ -1129,11 +1129,11 @@ export const loginStyles = {
   forgotPassword: "text-indigo-600 hover:underline",
   
   // Submit Button
-  submitButton: "w-full inline-flex justify-center items-center px-4 py-2 rounded-md bg-indigo-600 text-white font-medium hover:bg-indigo-700 transition",
+  submitButton: "w-full inline-flex justify-center items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-3 font-semibold text-white shadow-lg shadow-blue-600/20 transition-all duration-200 hover:from-blue-700 hover:to-indigo-700 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60",
   
   // Sign Up Link
   signupContainer: "mt-6 text-center text-sm text-gray-600",
-  signupLink: "text-indigo-600 hover:underline"
+  signupLink: "font-semibold text-indigo-600 hover:underline"
 };
 
 // src/assets/dummyStyles.js (add these to the existing export)

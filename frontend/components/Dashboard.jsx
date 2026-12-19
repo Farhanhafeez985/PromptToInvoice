@@ -301,7 +301,7 @@ const Dashboard = () => {
                     <th className={dashboardStyles.tableHeaderCell}>Amount</th>
                     <th className={dashboardStyles.tableHeaderCell}>Status</th>
                     <th className={dashboardStyles.tableHeaderCell}>Due Date</th>
-                    <th className={dashboardStyles.tableHeaderCell}>Actions</th>
+                    <th className={dashboardStyles.tableHeaderCellRight}>Actions</th>
                   </tr>
                 </thead>
                 <tbody className={dashboardStyles.tableBody}>
@@ -330,7 +330,7 @@ const Dashboard = () => {
                           <div className={dashboardStyles.dateCell}>{inv.dueDate ? formatDate(inv.dueDate) : "-"}</div>
                         </td>
                         <td className={dashboardStyles.tableCell}>
-                          <div className='text-right'>
+                          <div className="flex justify-end">
                             <button onClick={(e) => { e.stopPropagation(); openInvoice(inv); }} className={dashboardStyles.actionButton}>
                               <EyeIcon className='w-4 h-4 group-hover/btn:scale-110 transition-transform' />
                                View

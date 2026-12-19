@@ -12,6 +12,7 @@ const userSchema = new mongoose.Schema(
       index: true,
     },
     passwordHash: { type: String, required: true },
+    geminiApiKey: { type: String, default: "", select: false },
   },
   { timestamps: true }
 );

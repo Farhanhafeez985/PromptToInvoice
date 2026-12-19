@@ -1,11 +1,13 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, usePathname } from 'next/navigation';
+import { ChevronDown, UserCog, LogOut as LogOutIcon } from 'lucide-react';
 import { appShellStyles } from '@/assets/dummyStyles';
 import { useAuth } from '@/context/AuthContext';
+import ProfileSettingsModal from '@/components/ProfileSettingsModal';
 
 const AppShell = ({ children }) => {
   const router = useRouter();
@@ -13,6 +15,9 @@ const AppShell = ({ children }) => {
   const { signOut, user } = useAuth();
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [profileSettingsOpen, setProfileSettingsOpen] = useState(false);
+  const profileMenuRef = useRef(null);
 
   const [collapsed, setCollapsed] = useState(() => {
     try {
@@ -54,6 +59,25 @@ const AppShell = ({ children }) => {
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  // Close the profile dropdown on outside click / Escape
+  useEffect(() => {
+    if (!profileOpen) return;
+    const handleOutside = (event) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target)) {
+        setProfileOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setProfileOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [profileOpen]);
 
   // logout
   const logout = async () => {
@@ -341,6 +365,15 @@ const AppShell = ({ children }) => {
               </Link>
             </nav>
             <div className={appShellStyles.mobileLogoutSection}>
+              <button
+                onClick={() => {
+                  setMobileOpen(false);
+                  setProfileSettingsOpen(true);
+                }}
+                className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium text-gray-700 hover:bg-blue-50 transition-all duration-300"
+              >
+                <UserCog className="w-5 h-5" /> Profile Settings
+              </button>
               <button onClick={() => {
                 setMobileOpen(false);
                 logout();
@@ -397,19 +430,65 @@ const AppShell = ({ children }) => {
          <span className='xs:hidden'>Create</span>
           </button>
 
-          <div className={appShellStyles.userSectionDesktop}>
-           <div className={appShellStyles.userInfo}>
-            <div className={appShellStyles.userName}>{displayName}</div>
-            <div className={appShellStyles.userEmail}>{user?.email}</div>
-           </div>
+          <div ref={profileMenuRef} className={`${appShellStyles.userSectionDesktop} relative`}>
+            <button
+              type="button"
+              onClick={() => setProfileOpen((open) => !open)}
+              className="flex items-center gap-3 rounded-2xl px-2 py-1.5 text-left transition hover:bg-gray-50"
+              aria-haspopup="menu"
+              aria-expanded={profileOpen}
+              aria-label="Open profile menu"
+            >
+              <div className={appShellStyles.userInfo}>
+                <div className={appShellStyles.userName}>{displayName}</div>
+                <div className={appShellStyles.userEmail}>{user?.email}</div>
+              </div>
 
-          <div className={appShellStyles.userAvatarContainer}>
-          <div className={appShellStyles.userAvatar}>
-           {initials()}
-           <div className={appShellStyles.userAvatarBorder} />
-          </div>
-          <div className={appShellStyles.userStatus}></div>
-          </div>
+              <div className={appShellStyles.userAvatarContainer}>
+                <div className={appShellStyles.userAvatar}>
+                  {initials()}
+                  <div className={appShellStyles.userAvatarBorder} />
+                </div>
+                <div className={appShellStyles.userStatus}></div>
+              </div>
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 text-gray-400 transition-transform ${profileOpen ? "rotate-180" : ""}`}
+              />
+            </button>
+
+            {profileOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-gray-200 bg-white p-1.5 shadow-xl shadow-gray-900/10"
+              >
+                <div className="border-b border-gray-100 px-3 py-2">
+                  <p className="truncate text-sm font-semibold text-gray-900">{displayName}</p>
+                  <p className="truncate text-xs text-gray-500">{user?.email}</p>
+                </div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setProfileOpen(false);
+                    setProfileSettingsOpen(true);
+                  }}
+                  className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-blue-50 hover:text-blue-700"
+                >
+                  <UserCog className="h-4 w-4" /> Profile settings
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setProfileOpen(false);
+                    logout();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50"
+                >
+                  <LogOutIcon className="h-4 w-4" /> Logout
+                </button>
+              </div>
+            )}
           </div>
             </div>
           </header>
@@ -421,6 +500,10 @@ const AppShell = ({ children }) => {
           </main>
         </div>
       </div>
+      <ProfileSettingsModal
+        open={profileSettingsOpen}
+        onClose={() => setProfileSettingsOpen(false)}
+      />
     </div>
   );
 };
